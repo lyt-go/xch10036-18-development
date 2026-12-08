@@ -348,6 +348,84 @@ SEED_ROWS: dict[str, list[dict[str, Any]]] = {
             "最大挠度": "--", "残余变形": "--",
             "试验人": "冯工", "试验日期": "",
         },
+        {
+            "id": 5, "status": "试验中", "pending": True, "abnormal": False,
+            "试验编号": "LOAD-005", "对应桥梁": "黄河大桥",
+            "试验类型": "静载试验(补测)", "加载工况": "边跨偏载、中跨均载",
+            "最大挠度": "--", "残余变形": "--",
+            "试验人": "冯工", "试验日期": "2026-11-20",
+        },
+    ],
+
+    # ===== 补测接收 =====
+    "supplement_receipt": [
+        {
+            "id": 1, "status": "已确认", "pending": False, "abnormal": False,
+            "接收编号": "RCPT-0001", "对应桥梁": "黄河大桥", "试验编号": "LOAD-005",
+            "文件名称": "LOAD-005补测数据v1.csv", "文件批次": "BATCH-LOAD005-V1",
+            "接收人": "孙宇", "接收时间": "2026-11-21 10:00",
+            "备注说明": "首次接收补测数据，含边跨偏载与中跨均载两个工况",
+        },
+        {
+            "id": 2, "status": "已确认", "pending": False, "abnormal": False,
+            "接收编号": "RCPT-0002", "对应桥梁": "长江公路大桥", "试验编号": "LOAD-002",
+            "文件名称": "LOAD-002补测数据v1.csv", "文件批次": "BATCH-LOAD002-V1",
+            "接收人": "钱海", "接收时间": "2026-11-22 09:30",
+            "备注说明": "长江公路大桥动载试验补测数据",
+        },
+    ],
+
+    # ===== 补测工况来源 =====
+    "supplement_case": [
+        {
+            "id": 1, "status": "采用中", "pending": False, "abnormal": False,
+            "来源编号": "SRC-0001", "接收编号": "RCPT-0001", "对应桥梁": "黄河大桥",
+            "试验编号": "LOAD-005", "工况名称": "边跨偏载",
+            "最大挠度": "2.4mm", "残余变形": "0.3mm",
+            "登记时间": "2026-11-21 10:00", "文件批次": "BATCH-LOAD005-V1",
+        },
+        {
+            "id": 2, "status": "采用中", "pending": False, "abnormal": False,
+            "来源编号": "SRC-0002", "接收编号": "RCPT-0001", "对应桥梁": "黄河大桥",
+            "试验编号": "LOAD-005", "工况名称": "中跨均载",
+            "最大挠度": "1.8mm", "残余变形": "0.2mm",
+            "登记时间": "2026-11-21 10:00", "文件批次": "BATCH-LOAD005-V1",
+        },
+        {
+            "id": 3, "status": "采用中", "pending": False, "abnormal": False,
+            "来源编号": "SRC-0003", "接收编号": "RCPT-0002", "对应桥梁": "长江公路大桥",
+            "试验编号": "LOAD-002", "工况名称": "边跨偏载",
+            "最大挠度": "3.0mm", "残余变形": "0.4mm",
+            "登记时间": "2026-11-22 09:30", "文件批次": "BATCH-LOAD002-V1",
+        },
+    ],
+
+    # ===== 维修待审清单 =====
+    "repair_review": [
+        {
+            "id": 1, "status": "待审批", "pending": True, "abnormal": False,
+            "审批编号": "REV-0001", "对应桥梁": "黄河大桥", "试验编号": "LOAD-005",
+            "工况名称": "边跨偏载", "采用来源": "SRC-0001",
+            "采用挠度": "2.4mm", "残余变形": "0.3mm",
+            "审批人": "张丰龙", "凭据编号": "", "凭据说明": "",
+            "更正来源": "", "更正确认人": "",
+        },
+        {
+            "id": 2, "status": "待审批", "pending": True, "abnormal": False,
+            "审批编号": "REV-0002", "对应桥梁": "黄河大桥", "试验编号": "LOAD-005",
+            "工况名称": "中跨均载", "采用来源": "SRC-0002",
+            "采用挠度": "1.8mm", "残余变形": "0.2mm",
+            "审批人": "张丰龙", "凭据编号": "", "凭据说明": "",
+            "更正来源": "", "更正确认人": "",
+        },
+        {
+            "id": 3, "status": "待审批", "pending": True, "abnormal": False,
+            "审批编号": "REV-0003", "对应桥梁": "长江公路大桥", "试验编号": "LOAD-002",
+            "工况名称": "边跨偏载", "采用来源": "SRC-0003",
+            "采用挠度": "3.0mm", "残余变形": "0.4mm",
+            "审批人": "张丰龙", "凭据编号": "", "凭据说明": "",
+            "更正来源": "", "更正确认人": "",
+        },
     ],
 
     # ===== 腐蚀监测 =====
@@ -646,3 +724,18 @@ SEED_ROWS: dict[str, list[dict[str, Any]]] = {
         },
     ],
 }
+
+# 种子跨模块引用：补测接收渠道与荷载试验、维修待审清单之间的溯源链路。
+SEED_CROSS_REFS: list[tuple[str, int, str, int, str]] = [
+    ("supplement_receipt", 1, "load_test", 5, "receipt_to_test"),
+    ("supplement_receipt", 2, "load_test", 2, "receipt_to_test"),
+    ("supplement_case", 1, "supplement_receipt", 1, "case_to_receipt"),
+    ("supplement_case", 2, "supplement_receipt", 1, "case_to_receipt"),
+    ("supplement_case", 3, "supplement_receipt", 2, "case_to_receipt"),
+    ("supplement_case", 1, "load_test", 5, "case_to_test"),
+    ("supplement_case", 2, "load_test", 5, "case_to_test"),
+    ("supplement_case", 3, "load_test", 2, "case_to_test"),
+    ("repair_review", 1, "supplement_case", 1, "review_adopts_case"),
+    ("repair_review", 2, "supplement_case", 2, "review_adopts_case"),
+    ("repair_review", 3, "supplement_case", 3, "review_adopts_case"),
+]

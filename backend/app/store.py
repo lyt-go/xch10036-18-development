@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 import sqlite3
 
-from app.seed import SEED_ROWS
+from app.seed import SEED_CROSS_REFS, SEED_ROWS
 
 
 class Store:
@@ -33,6 +33,10 @@ class Store:
                     (name, json.dumps(rows, ensure_ascii=False))
                     for name, rows in SEED_ROWS.items()
                 ],
+            )
+            db.executemany(
+                "INSERT OR IGNORE INTO cross_refs VALUES (?,?,?,?,?)",
+                SEED_CROSS_REFS,
             )
 
     def connect(self):
@@ -170,6 +174,9 @@ class Store:
             "crack_monitor": "记录编号",
             "ai_model_config": "模型名称",
             "report_generate": "报告编号",
+            "supplement_receipt": "接收编号",
+            "supplement_case": "来源编号",
+            "repair_review": "审批编号",
         }
         field = title_fields.get(module)
         if field:
@@ -184,7 +191,8 @@ class Store:
             "corrosion_monitor", "cable_force", "temperature_monitor",
             "tendon_monitor", "damage_predict", "bearing_monitor",
             "wind_monitor", "expansion_joint", "crack_monitor",
-            "report_generate",
+            "report_generate", "supplement_receipt", "supplement_case",
+            "repair_review",
         ]
         # 模块匹配桥梁名称的字段
         match_fields = {

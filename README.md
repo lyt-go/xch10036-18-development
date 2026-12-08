@@ -11,7 +11,7 @@
 .
 ├── frontend/                 Vue 3 + Vite + TypeScript 前端
 │   ├── src/views/WorkbenchView.vue|tsx  全部模块共享工作台
-│   ├── src/data/modules.ts              18个业务模块配置
+│   ├── src/data/modules.ts              23个业务模块配置
 │   ├── src/api/              统一请求封装
 │   └── vite.config.ts        dev server 配置（open: false）
 ├── backend/                  FastAPI（Python） 后端
@@ -59,6 +59,9 @@ npm run dev
 | 病害记录 | `defect_record` | 病害记录 | 病害编号、对应桥梁、病害类型 |
 | 维修方案 | `repair_plan` | 维修方案 | 方案编号、对应病害、维修工艺 |
 | 荷载试验 | `load_test` | 试验记录 | 试验编号、对应桥梁、试验类型 |
+| 补测接收 | `supplement_receipt` | 接收记录 | 接收编号、对应桥梁、试验编号 |
+| 补测工况来源 | `supplement_case` | 来源记录 | 来源编号、接收编号、工况名称 |
+| 维修待审清单 | `repair_review` | 审批单 | 审批编号、试验编号、工况名称 |
 | 腐蚀监测 | `corrosion_monitor` | 腐蚀记录 | 记录编号、对应桥梁、检测部位 |
 | 索力监测 | `cable_force` | 索力记录 | 记录编号、对应桥梁、拉索编号 |
 | 温度监测 | `temperature_monitor` | 温度记录 | 记录编号、对应桥梁、测点位置 |
@@ -77,3 +80,21 @@ npm run dev
 - 各模块的校验和状态流转位于对应的服务文件中。
 - 列表接口统一返回 `{ items, total, page, size }`，动作接口统一返回 `{ ok, message }`。
 - 状态流转只允许在 `app/services` 里改，路由层不做业务判断。
+
+## 补测接收渠道
+
+荷载试验的补测数据通过专用接收渠道进入系统，链路为：
+文件导入（`POST /api/supplement/import`）→ 按工况登记来源（`supplement_case`）→
+确认接收（`supplement_receipt` 动作）→ 结论落入维修待审清单（`repair_review`）→
+审批人签批并签发凭据。
+
+- 首次接收文件时为各工况登记来源（工况、挠度、残余变形均可溯源到接收文件）。
+- 同一工况从同一文件重复导入只产生一份记录；数值未变化的工况不再登记；
+  另一座桥的同名工况不参与合并。
+- 更正版文件确认后，旧材料转为被替代（保留用于审计），采用该材料的在审
+  审批单冻结为「更正待确认」，未变化的工况不重新冻结。
+- `GET /api/supplement/review/{id}/signoff-check` 可查出此时能否签批以及
+  更正由谁确认；批准签发的凭据注明实际采纳的材料。
+- `GET /api/supplement/followups` 列出仍有后续流程的审批单；
+  `GET /api/supplement/review/{id}/sources-export` 下载采用工况的全部
+  来源版本（含被替代材料）。

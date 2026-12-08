@@ -99,3 +99,70 @@ export async function fetchSensorDataChain(sensorNo: string): Promise<{
   if (!response.ok) throw new Error('传感器关联数据读取失败')
   return await response.json()
 }
+
+// ===== 补测接收渠道 =====
+
+export type FollowupItem = {
+  id: number
+  审批编号: string
+  对应桥梁: string
+  试验编号: string
+  工况名称: string
+  status: string
+  采用来源: string
+  待办说明: string
+}
+
+export type ImportResult = {
+  ok: boolean
+  message: string
+  receipt?: Record<string, unknown>
+  registered?: Array<Record<string, unknown>>
+  skipped?: Array<{ 工况名称: string; 原因: string }>
+  followups?: FollowupItem[]
+}
+
+export async function importSupplementFile(
+  values: Record<string, string>,
+): Promise<ImportResult> {
+  const response = await request('/api/supplement/import', {
+    method: 'POST',
+    body: JSON.stringify({ values }),
+  })
+  return await response.json()
+}
+
+export type SignoffResult = {
+  审批编号: string
+  status: string
+  can_sign: boolean
+  reason: string
+  更正确认人: string
+  pending_correction: Record<string, string> | null
+  adopted: Record<string, string> | null
+}
+
+export async function fetchSignoffCheck(entryId: number): Promise<SignoffResult> {
+  const response = await request(`/api/supplement/review/${entryId}/signoff-check`)
+  if (!response.ok) throw new Error('签批检查读取失败')
+  return await response.json()
+}
+
+export async function fetchFollowups(): Promise<{ total: number; items: FollowupItem[] }> {
+  const response = await request('/api/supplement/followups')
+  if (!response.ok) throw new Error('后续流程读取失败')
+  return await response.json()
+}
+
+export async function downloadReviewSources(entryId: number, fileName: string): Promise<void> {
+  const response = await request(`/api/supplement/review/${entryId}/sources-export`)
+  if (!response.ok) throw new Error('采用来源下载失败')
+  const url = URL.createObjectURL(await response.blob())
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = fileName
+  document.body.appendChild(anchor)
+  anchor.click()
+  document.body.removeChild(anchor)
+  URL.revokeObjectURL(url)
+}
